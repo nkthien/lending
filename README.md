@@ -1,13 +1,74 @@
-# Sample Hardhat Project
+# Run locally:
 
-This project demonstrates a basic Hardhat use case. It comes with a sample contract, a test for that contract, and a Hardhat Ignition module that deploys that contract.
-
-Try running some of the following tasks:
+## Compile
 
 ```shell
-npx hardhat help
+npx hardhat compile --typecheck
+```
+
+## Test:
+
+```shell
 npx hardhat test
-REPORT_GAS=true npx hardhat test
+```
+
+(have to compile first)
+
+Running a specific test:
+
+```shell
+npx hardhat test test/<test_file_name>.ts
+```
+
+## Deploy:
+
+### in-memory store:
+
+```shell
+npx hardhat ignition deploy ./ignition/modules/<contract_name>.ts
+```
+
+### hardhat local-vm:
+
+start hardhat node:
+
+```shell
 npx hardhat node
-npx hardhat ignition deploy ./ignition/modules/Lock.ts
+```
+
+then open another terminal:
+
+```shell
+npx hardhat ignition deploy ./ignition/modules/Lock.ts --network localhost
+```
+
+interact with vm:
+
+```shell
+npx hardhat console
+```
+
+### testnet:
+
+setup env variables:
+
+```shell
+npx hardhat vars set ETHERSCAN_API_KEY
+#✔ Enter value: ********************************
+npx hardhat vars set ETHERSCAN_API_KEY
+#✔ Enter value: ********************************
+npx hardhat vars set ETHERSCAN_API_KEY
+#✔ Enter value: ********************************
+```
+
+then run:
+
+```shell
+npx hardhat ignition deploy ignition/modules/Lock.ts --network sepolia --deployment-id sepolia-deployment
+```
+
+to verify on etherscan:
+
+```shell
+npx hardhat ignition verify sepolia-deployment
 ```
