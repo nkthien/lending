@@ -1,5 +1,11 @@
 # Run locally:
 
+## Install dependencies:
+
+```shell
+npm install -y
+```
+
 ## Compile
 
 ```shell
@@ -18,6 +24,12 @@ Running a specific test:
 
 ```shell
 npx hardhat test test/<test_file_name>.ts
+```
+
+Show test coverage:
+
+```shell
+npx hardhat coverage
 ```
 
 ## Deploy:
@@ -67,7 +79,7 @@ then run:
 npx hardhat ignition deploy ignition/modules/Lock.ts --network sepolia --deployment-id sepolia-deployment
 ```
 
-to verify on etherscan:
+verify deployed contract on etherscan:
 
 ```shell
 npx hardhat ignition verify sepolia-deployment
