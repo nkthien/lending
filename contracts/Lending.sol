@@ -11,4 +11,13 @@ contract Lending {
     function getBalance() public view returns (uint256) {
         return balances[msg.sender];
     }
+
+    function withdraw(uint256 withdrawalAmount) public {
+        require(balances[msg.sender] >= withdrawalAmount,
+            "Can not withdraw more than deposited balance.");
+
+        balances[msg.sender] -= withdrawalAmount;
+
+        payable(msg.sender).transfer(withdrawalAmount);
+    }
 }
