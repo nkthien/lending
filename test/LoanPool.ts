@@ -16,10 +16,10 @@ describe("LoanPool", () => {
         const lendAmount = 1000
         await loanPool.connect(lender).lend({value: lendAmount})
 
-        const inContractBalance = await loanPool.connect(lender).getBalance()
-        expect(inContractBalance).to.equal(lendAmount)
+        const lenderBalance = await loanPool.connect(lender).getBalance()
+        expect(lenderBalance).to.equal(lendAmount)
 
-        const poolBalance = await hre.ethers.provider.getBalance(await loanPool.getAddress())
+        const poolBalance = await hre.ethers.provider.getBalance(loanPool.target)
         expect(poolBalance).to.equal(lendAmount)
     });
 
