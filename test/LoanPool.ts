@@ -18,6 +18,9 @@ describe("LoanPool", async () => {
 
         const inContractBalance = await loanPool.connect(lender).getBalance()
         expect(inContractBalance).to.equal(lendAmount)
+
+        const poolBalance = await hre.ethers.provider.getBalance(await loanPool.getAddress())
+        expect(poolBalance).to.equal(lendAmount)
     });
 
     it('should allow lenders to reclaim part of the ethers that they have lent', async () => {
