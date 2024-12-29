@@ -23,7 +23,7 @@ npx hardhat test
 Running a specific test:
 
 ```shell
-npx hardhat test test/<test_file_name>.ts
+npx hardhat test test/<file_name>.ts
 ```
 
 Show test coverage:
@@ -36,7 +36,7 @@ npx hardhat coverage
 
 ### in-memory store:
 
-this run only on memory, the result will be lost, this is for testing the deployment scripts only.
+This run only on memory, the result will be lost, this is for testing the deployment scripts only.
 
 ```shell
 npx hardhat ignition deploy ./ignition/modules/<contract_name>.ts
@@ -44,19 +44,19 @@ npx hardhat ignition deploy ./ignition/modules/<contract_name>.ts
 
 ### hardhat local-vm:
 
-start a virtual node in local machine:
+Start a virtual node in local machine:
 
 ```shell
 npx hardhat node
 ```
 
-then open another terminal:
+Then open another terminal:
 
 ```shell
 npx hardhat ignition deploy ./ignition/modules/<contract_name>.ts --network localhost
 ```
 
-interact with vm:
+To interact with vm:
 
 ```shell
 npx hardhat console
@@ -64,9 +64,9 @@ npx hardhat console
 
 ### testnet:
 
-adjust hardhat.config.ts networks section with testnet info.
+To add a network, first, adjust hardhat.config.ts networks section with testnet info.
 
-setup following variables:
+Then setup following variables:
 
 ```shell
 npx hardhat vars set OWNER_PRIVATE_KEY
@@ -77,14 +77,14 @@ npx hardhat vars set ETHERSCAN_API_KEY
 #✔ Enter value: ********************************
 ```
 
-then run:
+To start the deployment transaction:
 
 ```shell
-npx hardhat ignition deploy ignition/modules/Lock.ts --network sepolia --deployment-id sepolia-deployment
+npx hardhat ignition deploy ignition/modules/<contract_name>.ts --network sepolia --deployment-id <contract_name>-deployment
 ```
 
-verify deployed contract on etherscan:
+Verifying deployed contract on etherscan:
 
 ```shell
-npx hardhat ignition verify sepolia-deployment
+npx hardhat ignition verify <contract_name>-deployment
 ```
