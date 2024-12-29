@@ -36,13 +36,15 @@ npx hardhat coverage
 
 ### in-memory store:
 
+this run only on memory, the result will be lost, this is for testing the deployment scripts only.
+
 ```shell
 npx hardhat ignition deploy ./ignition/modules/<contract_name>.ts
 ```
 
 ### hardhat local-vm:
 
-start hardhat node:
+start a virtual node in local machine:
 
 ```shell
 npx hardhat node
@@ -51,7 +53,7 @@ npx hardhat node
 then open another terminal:
 
 ```shell
-npx hardhat ignition deploy ./ignition/modules/Lock.ts --network localhost
+npx hardhat ignition deploy ./ignition/modules/<contract_name>.ts --network localhost
 ```
 
 interact with vm:
@@ -62,12 +64,14 @@ npx hardhat console
 
 ### testnet:
 
-setup env variables:
+adjust hardhat.config.ts networks section with testnet info.
+
+setup following variables:
 
 ```shell
-npx hardhat vars set ETHERSCAN_API_KEY
+npx hardhat vars set OWNER_PRIVATE_KEY
 #✔ Enter value: ********************************
-npx hardhat vars set ETHERSCAN_API_KEY
+npx hardhat vars set INFURA_API_KEY
 #✔ Enter value: ********************************
 npx hardhat vars set ETHERSCAN_API_KEY
 #✔ Enter value: ********************************
