@@ -5,12 +5,13 @@ contract Token {
     string public name = "Vitamin meo";
     string public symbol = "MEO";
 
-    uint256 public totalSupply = 1000000;
+    uint256 public totalSupply;
     address public owner;
 
     mapping(address => uint256) public balances;
 
-    constructor(){
+    constructor(uint256 _totalSupply){
+        totalSupply = _totalSupply;
         owner = msg.sender;
         balances[owner] = totalSupply;
     }
