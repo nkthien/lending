@@ -23,7 +23,7 @@ describe('ProofToken', () => {
     it('should set supply tokens to owner', async () => {
       const { token, owner } = await loadFixture(deployToken);
 
-      const ownerBalance = await token.connect(owner).getBalance();
+      const ownerBalance = await token.getBalance(owner);
       expect(ownerBalance).to.equal(TOTAL_SUPPLY);
     });
   });
@@ -33,9 +33,9 @@ describe('ProofToken', () => {
       const { token, owner, otherAcc } = await loadFixture(deployToken);
 
       const transferredAmount = TOTAL_SUPPLY * 0.9;
-      await token.connect(owner).transfer(otherAcc.address, transferredAmount);
+      await token.transfer(owner, otherAcc.address, transferredAmount);
 
-      const otherAccBalance = await token.connect(otherAcc).getBalance();
+      const otherAccBalance = await token.getBalance(otherAcc);
       expect(otherAccBalance).to.equal(transferredAmount);
     });
 
@@ -45,7 +45,7 @@ describe('ProofToken', () => {
       const transferredAmount = TOTAL_SUPPLY * 1.1;
 
       await expect(
-        token.connect(owner).transfer(otherAcc.address, transferredAmount)
+        token.transfer(owner, otherAcc.address, transferredAmount)
       ).revertedWith('Insufficient balance');
     });
   });

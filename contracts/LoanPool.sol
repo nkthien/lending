@@ -19,7 +19,7 @@ contract LoanPool {
 
     function lend() public payable {
         // transfer value to borrower address...
-        proofToken.transfer(owner, msg.sender, msg.value);
+        proofToken.transfer(address(this), msg.sender, msg.value);
     }
 
     function getBalance() public view returns (uint256) {
@@ -31,7 +31,7 @@ contract LoanPool {
         require(lentAmount >= amount,
             "Can not reclaim more than lent amount");
 
-        proofToken.transfer(owner, msg.sender, amount);
+        proofToken.transfer(msg.sender, address(this), amount);
 
         payable(msg.sender).transfer(amount);
     }
