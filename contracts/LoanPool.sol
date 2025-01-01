@@ -1,8 +1,20 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.28;
 
+import {ProofToken} from "./ProofToken.sol";
+
 contract LoanPool {
     mapping(address => uint256) public lenderBalances;
+    ProofToken private proofToken;
+
+    constructor() {
+        uint256 TOTAL_SUPPLY = 1000000;
+        proofToken = createProofToken(TOTAL_SUPPLY);
+    }
+
+    function createProofToken(uint256 totalSupply) private returns (ProofToken) {
+        return new ProofToken(totalSupply);
+    }
 
     function lend() public payable {
         lenderBalances[msg.sender] += msg.value;
