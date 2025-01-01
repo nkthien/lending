@@ -4,7 +4,6 @@ pragma solidity ^0.8.28;
 import {ProofToken} from "./ProofToken.sol";
 
 contract LoanPool {
-    mapping(address => uint256) public lenderBalances;
     address public owner;
     ProofToken private proofToken;
 
@@ -19,18 +18,19 @@ contract LoanPool {
     }
 
     function lend() public payable {
-        lenderBalances[msg.sender] += msg.value;
+        proofToken.transfer(msg.sender, msg.value);
     }
 
     function getBalance() public view returns (uint256) {
-        return lenderBalances[msg.sender];
+        return proofToken.getBalance(); // TODO: input an address
     }
 
     function reclaim(uint256 amount) public {
-        require(lenderBalances[msg.sender] >= amount,
+        uint256 lentAmount = proofToken.getBalance();
+        require(lentAmount >= amount,
             "Can not reclaim more than lent amount");
 
-        lenderBalances[msg.sender] -= amount;
+        proofToken.transfer(owner, amount); // TODO: add from
 
         payable(msg.sender).transfer(amount);
     }
