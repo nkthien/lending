@@ -5,9 +5,11 @@ import {ProofToken} from "./ProofToken.sol";
 
 contract LoanPool {
     mapping(address => uint256) public lenderBalances;
+    address public owner;
     ProofToken private proofToken;
 
     constructor() {
+        owner = msg.sender;
         uint256 TOTAL_SUPPLY = 1000000;
         proofToken = createProofToken(TOTAL_SUPPLY);
     }
