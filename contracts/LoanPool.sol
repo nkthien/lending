@@ -18,19 +18,20 @@ contract LoanPool {
     }
 
     function lend() public payable {
-        proofToken.transfer(msg.sender, msg.value);
+        // transfer value to borrower address...
+        proofToken.transfer(owner, msg.sender, msg.value);
     }
 
     function getBalance() public view returns (uint256) {
-        return proofToken.getBalance(); // TODO: input an address
+        return proofToken.getBalance(msg.sender);
     }
 
     function reclaim(uint256 amount) public {
-        uint256 lentAmount = proofToken.getBalance();
+        uint256 lentAmount = proofToken.getBalance(msg.sender);
         require(lentAmount >= amount,
             "Can not reclaim more than lent amount");
 
-        proofToken.transfer(owner, amount); // TODO: add from
+        proofToken.transfer(owner, msg.sender, amount);
 
         payable(msg.sender).transfer(amount);
     }
