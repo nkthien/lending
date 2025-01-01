@@ -2,12 +2,12 @@ import hre from 'hardhat';
 import { expect } from 'chai';
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers';
 
-describe('Token', () => {
+describe('ProofToken', () => {
   const TOTAL_SUPPLY = 1000000;
 
   async function deployToken() {
-    const Token = await hre.ethers.getContractFactory('Token');
-    const token = await Token.deploy(TOTAL_SUPPLY);
+    const ProofToken = await hre.ethers.getContractFactory('ProofToken');
+    const token = await ProofToken.deploy(TOTAL_SUPPLY);
     const [owner, otherAcc] = await hre.ethers.getSigners();
 
     return { token, owner, otherAcc };
