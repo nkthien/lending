@@ -16,15 +16,15 @@ contract ProofToken {
         balances[owner] = totalSupply;
     }
 
-    function transfer(address to, uint256 amount) public {
-        require(balances[msg.sender] >= amount,
+    function transfer(address from, address to, uint256 amount) public {
+        require(balances[from] >= amount,
             "Insufficient balance");
 
-        balances[msg.sender] -= amount;
+        balances[from] -= amount;
         balances[to] += amount;
     }
 
-    function getBalance() public view returns (uint256) {
-        return balances[msg.sender];
+    function getBalance(address account) public view returns (uint256) {
+        return balances[account];
     }
 }
