@@ -11,9 +11,9 @@ contract ProofToken is Ownable {
 
     mapping(address => uint256) public balances;
 
-    constructor(address _initialOwner, uint256 _totalSupply) Ownable(_initialOwner){
+    constructor(address _owner, uint256 _totalSupply) Ownable(_owner){
         totalSupply = _totalSupply;
-        balances[_initialOwner] = totalSupply;
+        balances[_owner] = totalSupply;
     }
 
     function transfer(address from, address to, uint256 amount) public onlyOwner {
