@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.10;
 
-contract ProofToken {
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+
+contract ProofToken is Ownable {
     string public name = "Vitamin meo";
     string public symbol = "MEO";
 
     uint256 public totalSupply;
-    address public owner;
 
     mapping(address => uint256) public balances;
 
-    constructor(uint256 _totalSupply){
+    constructor(address _initialOwner, uint256 _totalSupply) Ownable(_initialOwner){
         totalSupply = _totalSupply;
-        owner = msg.sender;
-        balances[owner] = totalSupply;
+        balances[_initialOwner] = totalSupply;
     }
 
-    function transfer(address from, address to, uint256 amount) public {
+    function transfer(address from, address to, uint256 amount) public onlyOwner {
         require(balances[from] >= amount,
             "Insufficient balance");
 

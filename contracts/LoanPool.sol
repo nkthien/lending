@@ -14,7 +14,7 @@ contract LoanPool {
     }
 
     function createProofToken(uint256 totalSupply) private returns (ProofToken) {
-        return new ProofToken(totalSupply);
+        return new ProofToken(address(this), totalSupply);
     }
 
     function lend() public payable {

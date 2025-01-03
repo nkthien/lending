@@ -7,8 +7,8 @@ describe('ProofToken', () => {
 
   async function deployToken() {
     const ProofToken = await hre.ethers.getContractFactory('ProofToken');
-    const token = await ProofToken.deploy(TOTAL_SUPPLY);
     const [owner, otherAcc] = await hre.ethers.getSigners();
+    const token = await ProofToken.deploy(owner, TOTAL_SUPPLY);
 
     return { token, owner, otherAcc };
   }
