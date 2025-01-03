@@ -48,5 +48,14 @@ describe('ProofToken', () => {
         token.transfer(owner, otherAcc.address, transferredAmount)
       ).revertedWith('Insufficient balance');
     });
+
+    it('should revert if called by someone which is not the owner', async () => {
+      const { token, owner, otherAcc } = await loadFixture(deployToken);
+      const transferredAmount = TOTAL_SUPPLY * 0.9;
+
+      await expect(
+        token.connect(otherAcc).transfer(owner, otherAcc, transferredAmount)
+      ).revertedWithCustomError(token, 'OwnableUnauthorizedAccount');
+    });
   });
 });
