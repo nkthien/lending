@@ -39,7 +39,7 @@ contract ProofToken is Ownable {
         return balances.get(account);
     }
 
-    function getAllHolders() public view returns (address[] memory) {
+    function getAllHolders() public onlyOwner view returns (address[] memory) {
         return balances.keys();
     }
 

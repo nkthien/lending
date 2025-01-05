@@ -59,7 +59,7 @@ describe('ProofToken', () => {
     });
   });
 
-  it('should get all addresses of token holders', async () => {
+  it('should let owner get all addresses of token holders', async () => {
     const { token, owner, otherAcc } = await loadFixture(deployToken);
 
     const transferredAmount = TOTAL_SUPPLY * 0.9;

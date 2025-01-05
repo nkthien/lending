@@ -44,4 +44,11 @@ describe('LoanPool', () => {
       'Can not reclaim more than lent amount'
     );
   });
+
+  it('should repay lenders with the amount that lenders lent', async () => {
+    const { loanPool, lender } = await loadFixture(deployLoanPool);
+
+    await loanPool.connect(lender).lend({ value: 1000 });
+    await loanPool.repay();
+  });
 });

@@ -3,6 +3,7 @@ pragma solidity ^0.8.28;
 
 import {ProofToken} from "./ProofToken.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {console} from "hardhat/console.sol";
 
 contract LoanPool is Ownable {
     ProofToken private proofToken;
@@ -18,11 +19,27 @@ contract LoanPool is Ownable {
 
     function lend() public payable {
         // transfer value to borrower address...
+        console.log("::lend:", _msgSender(), msg.value);
+
         proofToken.transfer(_poolAddress(), _msgSender(), msg.value);
     }
 
     function getBalance() public view returns (uint256) {
         return proofToken.getBalance(_msgSender());
+    }
+
+    function repay() public onlyOwner {
+        address[] memory holders = proofToken.getAllHolders();
+
+        for (uint256 i = 0; i < holders.length; i++) {
+            if (holders[i] == _poolAddress()) {
+                continue;
+            }
+
+            uint256 repayAmount = proofToken.getBalance(holders[i]);
+            console.log("::repay:", i, holders[i], repayAmount);
+            payable(holders[i]).transfer(repayAmount);
+        }
     }
 
     function reclaim(uint256 amount) public {
