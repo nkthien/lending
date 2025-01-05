@@ -58,4 +58,14 @@ describe('ProofToken', () => {
       ).revertedWithCustomError(token, 'OwnableUnauthorizedAccount');
     });
   });
+
+  it('should get all addresses of token holders', async () => {
+    const { token, owner, otherAcc } = await loadFixture(deployToken);
+
+    const transferredAmount = TOTAL_SUPPLY * 0.9;
+    await token.transfer(owner, otherAcc, transferredAmount);
+
+    const holders = await token.getAllHolders();
+    expect([...holders]).to.have.members([owner.address, otherAcc.address]);
+  });
 });
