@@ -40,7 +40,7 @@ describe('LoanPool', () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
     await loanPool.connect(lender).lend({ value: 800 });
 
-    await expect(loanPool.reclaim(1000)).to.be.revertedWith(
+    await expect(loanPool.connect(lender).reclaim(1000)).to.be.revertedWith(
       'Can not reclaim more than lent amount'
     );
   });

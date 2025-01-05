@@ -2,29 +2,41 @@
 pragma solidity ^0.8.10;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {EnumerableMap} from "@openzeppelin/contracts/utils/structs/EnumerableMap.sol";
 
 contract ProofToken is Ownable {
+    using EnumerableMap for EnumerableMap.AddressToUintMap;
+    EnumerableMap.AddressToUintMap private balances;
+
     string public name = "Vitamin meo";
     string public symbol = "MEO";
 
     uint256 public totalSupply;
 
-    mapping(address => uint256) public balances;
-
     constructor(address _owner, uint256 _totalSupply) Ownable(_owner){
         totalSupply = _totalSupply;
-        balances[_owner] = totalSupply;
+        balances.set(_owner, _totalSupply);
     }
 
     function transfer(address from, address to, uint256 amount) public onlyOwner {
-        require(balances[from] >= amount,
+        require(balances.contains(from),
+            "From address does not exists");
+        require(balances.get(from) >= amount,
             "Insufficient balance");
 
-        balances[from] -= amount;
-        balances[to] += amount;
+        if (balances.contains(to) == false) {
+            balances.set(to, 0);
+        }
+
+        balances.set(from, balances.get(from) - amount);
+        balances.set(to, balances.get(to) + amount);
     }
 
     function getBalance(address account) public view returns (uint256) {
-        return balances[account];
+        require(balances.contains(account),
+            "Account does not exists");
+
+        return balances.get(account);
     }
+
 }
