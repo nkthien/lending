@@ -80,11 +80,11 @@ npx hardhat vars set ETHERSCAN_API_KEY
 To start the deployment transaction:
 
 ```shell
-npx hardhat ignition deploy ignition/modules/<contract_name>.ts --network sepolia --deployment-id <contract_name>-deployment
+npx hardhat ignition deploy ignition/modules/LoanPool.ts --network sepolia
 ```
 
 Verifying deployed contract on etherscan:
 
 ```shell
-npx hardhat ignition verify <contract_name>-deployment
+npx hardhat ignition verify <deployment-id>
 ```
