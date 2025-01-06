@@ -10,7 +10,7 @@ describe('LoanPool', () => {
     return { loanPool, owner, lender };
   }
 
-  it('should allow lenders to lend some amount of ethers', async () => {
+  it('should allow lender to lend some amount of ethers', async () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
     const lendAmount = 1000;
@@ -21,6 +21,15 @@ describe('LoanPool', () => {
 
     const poolBalance = await hre.ethers.provider.getBalance(loanPool.target);
     expect(poolBalance).to.equal(lendAmount);
+  });
+
+  it('should emit a Lend event if a lender lends some money', async () => {
+    const { loanPool, lender } = await loadFixture(deployLoanPool);
+
+    const lendAmount = 1000;
+    await expect(loanPool.connect(lender).lend({ value: lendAmount }))
+      .to.emit(loanPool, 'Lend')
+      .withArgs(lender.address, lendAmount);
   });
 
   it('should allow lenders to reclaim part of the amount that they lent', async () => {
@@ -50,5 +59,14 @@ describe('LoanPool', () => {
 
     await loanPool.connect(lender).lend({ value: 1000 });
     await loanPool.repay();
+  });
+
+  it('should emit Repay events if borrower repay lenders', async () => {
+    const { loanPool, lender } = await loadFixture(deployLoanPool);
+
+    await loanPool.connect(lender).lend({ value: 1000 });
+    await expect(loanPool.repay())
+      .to.emit(loanPool, 'Repay')
+      .withArgs(lender.address, 1000);
   });
 });

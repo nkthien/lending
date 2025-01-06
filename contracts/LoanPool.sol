@@ -7,6 +7,9 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 contract LoanPool is Ownable {
     ProofToken private _proofToken;
 
+    event Lend(address lender, uint256 amount);
+    event Repay(address lender, uint256 amount);
+
     constructor() Ownable(_msgSender()) {
         uint256 TOTAL_SUPPLY = 1000000;
         _proofToken = _createProofToken(TOTAL_SUPPLY);
@@ -19,6 +22,8 @@ contract LoanPool is Ownable {
     function lend() public payable {
         // transfer value to borrower address...
         _proofToken.transfer(_tokenOwner(), _msgSender(), msg.value);
+
+        emit Lend(_msgSender(), msg.value);
     }
 
     function getBalance() public view returns (uint256) {
@@ -35,6 +40,8 @@ contract LoanPool is Ownable {
 
             uint256 repayAmount = _proofToken.getBalance(holders[i]);
             payable(holders[i]).transfer(repayAmount);
+
+            emit Repay(holders[i], repayAmount);
         }
     }
 
