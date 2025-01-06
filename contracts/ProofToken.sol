@@ -13,6 +13,12 @@ contract ProofToken is Ownable {
 
     uint256 public totalSupply;
 
+    event Transfer(
+        address indexed from,
+        address indexed to,
+        uint256 amount
+    );
+
     constructor(address _owner, uint256 _totalSupply) Ownable(_owner){
         totalSupply = _totalSupply;
         balances.set(_owner, _totalSupply);
@@ -30,6 +36,8 @@ contract ProofToken is Ownable {
 
         balances.set(from, balances.get(from) - amount);
         balances.set(to, balances.get(to) + amount);
+
+        emit Transfer(from, to, amount);
     }
 
     function getBalance(address account) public view returns (uint256) {

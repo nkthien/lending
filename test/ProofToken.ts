@@ -57,6 +57,16 @@ describe('ProofToken', () => {
         token.connect(otherAcc).transfer(owner, otherAcc, transferredAmount)
       ).revertedWithCustomError(token, 'OwnableUnauthorizedAccount');
     });
+
+    it('should emit a Transfer event when the tokens transferred successfully', async () => {
+      const { token, owner, otherAcc } = await loadFixture(deployToken);
+
+      const transferredAmount = TOTAL_SUPPLY * 0.9;
+
+      await expect(token.transfer(owner, otherAcc, transferredAmount))
+        .to.emit(token, 'Transfer')
+        .withArgs(owner.address, otherAcc.address, transferredAmount);
+    });
   });
 
   it('should let owner get all addresses of token holders', async () => {
