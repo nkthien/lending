@@ -13,12 +13,12 @@ contract LoanPool is Ownable {
     }
 
     function _createProofToken(uint256 totalSupply) private returns (ProofToken) {
-        return new ProofToken(_poolAddress(), totalSupply);
+        return new ProofToken(_tokenOwner(), totalSupply);
     }
 
     function lend() public payable {
         // transfer value to borrower address...
-        _proofToken.transfer(_poolAddress(), _msgSender(), msg.value);
+        _proofToken.transfer(_tokenOwner(), _msgSender(), msg.value);
     }
 
     function getBalance() public view returns (uint256) {
@@ -29,7 +29,7 @@ contract LoanPool is Ownable {
         address[] memory holders = _proofToken.getAllHolders();
 
         for (uint256 i = 0; i < holders.length; i++) {
-            if (holders[i] == _poolAddress()) {
+            if (holders[i] == _tokenOwner()) {
                 continue;
             }
 
@@ -43,12 +43,12 @@ contract LoanPool is Ownable {
         require(lentAmount >= amount,
             "Can not reclaim more than lent amount");
 
-        _proofToken.transfer(_msgSender(), _poolAddress(), amount);
+        _proofToken.transfer(_msgSender(), _tokenOwner(), amount);
 
         payable(_msgSender()).transfer(amount);
     }
 
-    function _poolAddress() private view returns (address) {
+    function _tokenOwner() private view returns (address) {
         return address(this);
     }
 }
