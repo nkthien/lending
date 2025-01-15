@@ -3,11 +3,13 @@ pragma solidity ^0.8.28;
 
 import {ProofToken} from "./ProofToken.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract LoanPool is Ownable {
     ProofToken private _proofToken;
 
     event Lend(address lender, uint256 amount);
+    event LendTokens(address tokenAddr, address lender, uint256 amount);
     event Repay(address lender, uint256 amount);
 
     constructor() Ownable(_msgSender()) {
@@ -24,6 +26,17 @@ contract LoanPool is Ownable {
         _proofToken.transfer(_tokenOwner(), _msgSender(), msg.value);
 
         emit Lend(_msgSender(), msg.value);
+    }
+
+    function lendTokens(address tokenAddr, address lender, uint256 amount) public {
+        IERC20 token = IERC20(tokenAddr);
+        require(token.transferFrom(lender, _tokenOwner(), amount),
+            'Tokens transfer failed');
+
+        uint256 proofTokenAmount = 1 * amount;
+        _proofToken.transfer(_tokenOwner(), lender, proofTokenAmount);
+
+        emit LendTokens(tokenAddr, lender, amount);
     }
 
     function getBalance() public view returns (uint256) {
