@@ -43,7 +43,7 @@ contract LoanPool is Ownable {
         return _proofToken.getBalance(_msgSender());
     }
 
-    function repay() public onlyOwner {
+    function repayAll() public onlyOwner {
         address[] memory holders = _proofToken.getAllHolders();
 
         for (uint256 i = 0; i < holders.length; i++) {
@@ -51,7 +51,7 @@ contract LoanPool is Ownable {
                 continue;
             }
 
-            uint256 repayAmount = _proofToken.getBalance(holders[i]);
+            uint256 repayAmount = 1 * _proofToken.getBalance(holders[i]);
             payable(holders[i]).transfer(repayAmount);
 
             emit Repay(holders[i], repayAmount);

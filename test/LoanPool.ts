@@ -58,14 +58,14 @@ describe('LoanPool', () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
     await loanPool.connect(lender).lend({ value: 1000 });
-    await loanPool.repay();
+    await loanPool.repayAll();
   });
 
   it('should emit Repay events if borrower repay lenders', async () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
     await loanPool.connect(lender).lend({ value: 1000 });
-    await expect(loanPool.repay())
+    await expect(loanPool.repayAll())
       .to.emit(loanPool, 'Repay')
       .withArgs(lender.address, 1000);
   });
