@@ -14,7 +14,7 @@ describe('LoanPool', () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
     const lendAmount = 1000;
-    await loanPool.connect(lender).lend({ value: lendAmount });
+    await loanPool.connect(lender).lendEth({ value: lendAmount });
 
     const lenderBalance = await loanPool.connect(lender).getBalance();
     expect(lenderBalance).to.equal(lendAmount);
@@ -27,8 +27,8 @@ describe('LoanPool', () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
     const lendAmount = 1000;
-    await expect(loanPool.connect(lender).lend({ value: lendAmount }))
-      .to.emit(loanPool, 'Lend')
+    await expect(loanPool.connect(lender).lendEth({ value: lendAmount }))
+      .to.emit(loanPool, 'LendETH')
       .withArgs(lender.address, lendAmount);
   });
 
@@ -36,7 +36,7 @@ describe('LoanPool', () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
     const lendAmount = 1000;
-    await loanPool.connect(lender).lend({ value: lendAmount });
+    await loanPool.connect(lender).lendEth({ value: lendAmount });
 
     const reclaimAmount = 799;
     await loanPool.connect(lender).reclaim(reclaimAmount);
@@ -47,7 +47,7 @@ describe('LoanPool', () => {
 
   it('should revert if lender reclaim more than the amount that they lent', async () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
-    await loanPool.connect(lender).lend({ value: 800 });
+    await loanPool.connect(lender).lendEth({ value: 800 });
 
     await expect(loanPool.connect(lender).reclaim(1000)).to.be.revertedWith(
       'Can not reclaim more than lent amount'
@@ -57,16 +57,16 @@ describe('LoanPool', () => {
   it('should repay lenders with the amount that lenders lent', async () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
-    await loanPool.connect(lender).lend({ value: 1000 });
-    await loanPool.repayAll();
+    await loanPool.connect(lender).lendEth({ value: 1000 });
+    await loanPool.repayEth();
   });
 
   it('should emit Repay events if borrower repay lenders', async () => {
     const { loanPool, lender } = await loadFixture(deployLoanPool);
 
-    await loanPool.connect(lender).lend({ value: 1000 });
-    await expect(loanPool.repayAll())
-      .to.emit(loanPool, 'Repay')
+    await loanPool.connect(lender).lendEth({ value: 1000 });
+    await expect(loanPool.repayEth())
+      .to.emit(loanPool, 'RepayETH')
       .withArgs(lender.address, 1000);
   });
 });

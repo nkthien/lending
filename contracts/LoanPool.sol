@@ -8,8 +8,8 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 contract LoanPool is Ownable {
     ProofToken private _proofToken;
 
-    event Lend(address lender, uint256 amount);
-    event Repay(address lender, uint256 amount);
+    event LendETH(address lender, uint256 amount);
+    event RepayETH(address lender, uint256 amount);
 
     event LendTokens(address tokenAddr, address lender, uint256 amount);
     event BorrowTokens(address tokenAddr, address borrower, uint256 amount);
@@ -23,11 +23,27 @@ contract LoanPool is Ownable {
         return new ProofToken(_thisPool(), totalSupply);
     }
 
-    function lend() public payable {
+    function lendEth() public payable {
         // transfer value to borrower address...
-        _proofToken.transfer(_thisPool(), _msgSender(), msg.value);
+        uint256 proofTokenAmount = 1 * msg.value;
+        _proofToken.transfer(_thisPool(), _msgSender(), proofTokenAmount);
 
-        emit Lend(_msgSender(), msg.value);
+        emit LendETH(_msgSender(), msg.value);
+    }
+
+    function repayEth() public onlyOwner {
+        address[] memory holders = _proofToken.getAllHolders();
+
+        for (uint256 i = 0; i < holders.length; i++) {
+            if (holders[i] == _thisPool()) {
+                continue;
+            }
+
+            uint256 repayAmount = 1 * _proofToken.getBalance(holders[i]);
+            payable(holders[i]).transfer(repayAmount);
+
+            emit RepayETH(holders[i], repayAmount);
+        }
     }
 
     function lendTokens(address tokenAddr, address lender, uint256 amount) public {
@@ -51,21 +67,6 @@ contract LoanPool is Ownable {
 
     function getBalance() public view returns (uint256) {
         return _proofToken.getBalance(_msgSender());
-    }
-
-    function repayAll() public onlyOwner {
-        address[] memory holders = _proofToken.getAllHolders();
-
-        for (uint256 i = 0; i < holders.length; i++) {
-            if (holders[i] == _thisPool()) {
-                continue;
-            }
-
-            uint256 repayAmount = 1 * _proofToken.getBalance(holders[i]);
-            payable(holders[i]).transfer(repayAmount);
-
-            emit Repay(holders[i], repayAmount);
-        }
     }
 
     function reclaim(uint256 amount) public {
