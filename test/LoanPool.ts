@@ -4,17 +4,21 @@ import { expect } from 'chai';
 
 describe('LoanPool', () => {
   async function deployLoanPool() {
-    const lendToken = await hre.ethers.deployContract('MockTetherToken', [
-      hre.ethers.parseUnits('1000', 18),
-    ]);
+    const [borrower, lender] = await hre.ethers.getSigners();
+
+    // lender is also the deployer of Tether, hence having all the usdt supply
+    const usdt = await hre.ethers.deployContract(
+      'MockTetherToken',
+      [hre.ethers.parseUnits('1000', 18)],
+      lender
+    );
+
     const loanPool = await hre.ethers.deployContract('LoanPool', [
-      await lendToken.getAddress(),
+      await usdt.getAddress(),
       hre.ethers.parseUnits('10', 18),
     ]);
 
-    const [owner, lender] = await hre.ethers.getSigners();
-
-    return { loanPool, owner, lender };
+    return { usdt, loanPool, borrower, lender };
   }
 
   describe('Lend ETH', () => {
@@ -76,6 +80,25 @@ describe('LoanPool', () => {
       await expect(loanPool.repayEth())
         .to.emit(loanPool, 'RepayETH')
         .withArgs(lender.address, 1000);
+    });
+  });
+
+  describe('Lend Token', () => {
+    it('should allow lender to lend token', async () => {
+      const { usdt, loanPool, lender } = await loadFixture(deployLoanPool);
+
+      const loanPoolAddr = await loanPool.getAddress();
+      const lendAmount = hre.ethers.parseUnits('1', 18);
+      await usdt.connect(lender).approve(loanPoolAddr, lendAmount);
+
+      await expect(
+        loanPool.connect(lender).lendToken(lender.address, lendAmount)
+      )
+        .to.emit(loanPool, 'LendToken')
+        .withArgs(lender.address, lendAmount);
+
+      const returnedProofToken = await loanPool.connect(lender).getBalance();
+      expect(returnedProofToken).to.equal(lendAmount);
     });
   });
 });
