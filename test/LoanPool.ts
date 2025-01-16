@@ -4,9 +4,14 @@ import { expect } from 'chai';
 
 describe('LoanPool', () => {
   async function deployLoanPool() {
-    const lendTokenAddr = 'usdt_contract_address'; // TODO: deploy MyTether and replace here
-    const lendAmount = 1e6;
-    const loanPool = await hre.ethers.deployContract('LoanPool', [lendAmount]);
+    const lendToken = await hre.ethers.deployContract('MockTetherToken', [
+      hre.ethers.parseUnits('1000', 18),
+    ]);
+    const loanPool = await hre.ethers.deployContract('LoanPool', [
+      await lendToken.getAddress(),
+      hre.ethers.parseUnits('10', 18),
+    ]);
+
     const [owner, lender] = await hre.ethers.getSigners();
 
     return { loanPool, owner, lender };

@@ -16,8 +16,8 @@ contract LoanPool is Ownable {
     event LendToken(address lender, uint256 amount);
     event TakeToken(address borrower, uint256 amount);
 
-    constructor(uint256 lendAmount) Ownable(_msgSender()) {
-        _lendTokenAddr = address(this);
+    constructor(address lendTokenAddr, uint256 lendAmount) Ownable(_msgSender()) {
+        _lendTokenAddr = lendTokenAddr;
         _lendAmount = lendAmount;
         _proofToken = _createProofToken(_lendAmount);
     }
