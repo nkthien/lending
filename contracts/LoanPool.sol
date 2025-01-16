@@ -7,18 +7,19 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract LoanPool is Ownable {
     address private _lendTokenAddr;
+    uint256 private _lendAmount;
     ProofToken private _proofToken;
 
     event LendETH(address lender, uint256 amount);
     event RepayETH(address lender, uint256 amount);
 
-    event LendTokens(address lender, uint256 amount);
-    event BorrowTokens(address borrower, uint256 amount);
+    event LendToken(address lender, uint256 amount);
+    event TakeToken(address borrower, uint256 amount);
 
-    constructor(address lendTokenAddr) Ownable(_msgSender()) {
-        uint256 TOTAL_SUPPLY = 1000000;
-        _proofToken = _createProofToken(TOTAL_SUPPLY);
-        _lendTokenAddr = lendTokenAddr;
+    constructor(uint256 lendAmount) Ownable(_msgSender()) {
+        _lendTokenAddr = address(this);
+        _lendAmount = lendAmount;
+        _proofToken = _createProofToken(_lendAmount);
     }
 
     function _createProofToken(uint256 totalSupply) private returns (ProofToken) {
@@ -48,7 +49,7 @@ contract LoanPool is Ownable {
         }
     }
 
-    function lendTokens(address lender, uint256 amount) public {
+    function lendToken(address lender, uint256 amount) public {
         IERC20 token = IERC20(_lendTokenAddr);
         require(token.transferFrom(lender, _thisPool(), amount),
             'Transfer tokens failed');
@@ -56,18 +57,18 @@ contract LoanPool is Ownable {
         uint256 proofTokenAmount = 1 * amount;
         _proofToken.transfer(_thisPool(), lender, proofTokenAmount);
 
-        emit LendTokens(lender, amount);
+        emit LendToken(lender, amount);
     }
 
-    function borrowTokens(address borrower, uint256 amount) public onlyOwner {
+    function takeToken(address borrower, uint256 amount) public onlyOwner {
         IERC20 token = IERC20(_lendTokenAddr);
         require(token.transfer(borrower, amount),
-            'Borrow tokens failed');
+            'Take tokens failed');
 
-        emit BorrowTokens(borrower, amount);
+        emit TakeToken(borrower, amount);
     }
 
-    function repayTokens() public onlyOwner {
+    function repayToken() public onlyOwner {
         // holders = ...
         // holders.forEach(holder => token.transfer(holder, holdAmount)
     }
