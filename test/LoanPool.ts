@@ -3,7 +3,7 @@ import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers';
 import { expect } from 'chai';
 
 describe('LoanPool', () => {
-  async function deployLoanPool() {
+  async function deployPool() {
     const [borrower, lender] = await hre.ethers.getSigners();
 
     // lender is also the deployer of Tether, hence having all the usdt supply
@@ -13,91 +13,89 @@ describe('LoanPool', () => {
       lender
     );
 
-    const loanPool = await hre.ethers.deployContract('LoanPool', [
+    const pool = await hre.ethers.deployContract('LoanPool', [
       await usdt.getAddress(),
       hre.ethers.parseUnits('10', 18),
     ]);
 
-    return { usdt, loanPool, borrower, lender };
+    return { usdt, pool, borrower, lender };
   }
 
   describe('Lend ETH', () => {
     it('should allow lender to lend some amount of ethers', async () => {
-      const { loanPool, lender } = await loadFixture(deployLoanPool);
+      const { pool, lender } = await loadFixture(deployPool);
 
       const lendAmount = 1000;
-      await loanPool.connect(lender).lendEth({ value: lendAmount });
+      await pool.connect(lender).lendEth({ value: lendAmount });
 
-      const lenderBalance = await loanPool.connect(lender).getBalance();
+      const lenderBalance = await pool.connect(lender).getBalance();
       expect(lenderBalance).to.equal(lendAmount);
 
-      const poolBalance = await hre.ethers.provider.getBalance(loanPool.target);
+      const poolBalance = await hre.ethers.provider.getBalance(pool.target);
       expect(poolBalance).to.equal(lendAmount);
     });
 
     it('should emit a Lend event if a lender lends some money', async () => {
-      const { loanPool, lender } = await loadFixture(deployLoanPool);
+      const { pool, lender } = await loadFixture(deployPool);
 
       const lendAmount = 1000;
-      await expect(loanPool.connect(lender).lendEth({ value: lendAmount }))
-        .to.emit(loanPool, 'LendETH')
+      await expect(pool.connect(lender).lendEth({ value: lendAmount }))
+        .to.emit(pool, 'LendETH')
         .withArgs(lender.address, lendAmount);
     });
 
     it('should allow lenders to reclaim part of the amount that they lent', async () => {
-      const { loanPool, lender } = await loadFixture(deployLoanPool);
+      const { pool, lender } = await loadFixture(deployPool);
 
       const lendAmount = 1000;
-      await loanPool.connect(lender).lendEth({ value: lendAmount });
+      await pool.connect(lender).lendEth({ value: lendAmount });
 
       const reclaimAmount = 799;
-      await loanPool.connect(lender).reclaim(reclaimAmount);
+      await pool.connect(lender).reclaim(reclaimAmount);
 
-      const remainingBalance = await loanPool.connect(lender).getBalance();
+      const remainingBalance = await pool.connect(lender).getBalance();
       expect(remainingBalance).to.equal(lendAmount - reclaimAmount);
     });
 
     it('should revert if lender reclaim more than the amount that they lent', async () => {
-      const { loanPool, lender } = await loadFixture(deployLoanPool);
-      await loanPool.connect(lender).lendEth({ value: 800 });
+      const { pool, lender } = await loadFixture(deployPool);
+      await pool.connect(lender).lendEth({ value: 800 });
 
-      await expect(loanPool.connect(lender).reclaim(1000)).to.be.revertedWith(
+      await expect(pool.connect(lender).reclaim(1000)).to.be.revertedWith(
         'Can not reclaim more than lent amount'
       );
     });
 
     it('should repay lenders with the amount that lenders lent', async () => {
-      const { loanPool, lender } = await loadFixture(deployLoanPool);
+      const { pool, lender } = await loadFixture(deployPool);
 
-      await loanPool.connect(lender).lendEth({ value: 1000 });
-      await loanPool.repayEth();
+      await pool.connect(lender).lendEth({ value: 1000 });
+      await pool.repayEth();
     });
 
     it('should emit Repay events if borrower repay lenders', async () => {
-      const { loanPool, lender } = await loadFixture(deployLoanPool);
+      const { pool, lender } = await loadFixture(deployPool);
 
-      await loanPool.connect(lender).lendEth({ value: 1000 });
-      await expect(loanPool.repayEth())
-        .to.emit(loanPool, 'RepayETH')
+      await pool.connect(lender).lendEth({ value: 1000 });
+      await expect(pool.repayEth())
+        .to.emit(pool, 'RepayETH')
         .withArgs(lender.address, 1000);
     });
   });
 
   describe('Lend Token', () => {
     it('should allow lender to lend tokens', async () => {
-      const { usdt, loanPool, lender } = await loadFixture(deployLoanPool);
+      const { usdt, pool, lender } = await loadFixture(deployPool);
 
-      const loanPoolAddr = await loanPool.getAddress();
+      const poolAddr = await pool.getAddress();
       const lendAmount = hre.ethers.parseUnits('1', 18);
-      await usdt.connect(lender).approve(loanPoolAddr, lendAmount);
+      await usdt.connect(lender).approve(poolAddr, lendAmount);
 
-      await expect(
-        loanPool.connect(lender).lendToken(lender.address, lendAmount)
-      )
-        .to.emit(loanPool, 'LendToken')
+      await expect(pool.connect(lender).lendToken(lender.address, lendAmount))
+        .to.emit(pool, 'LendToken')
         .withArgs(lender.address, lendAmount);
 
-      const returnedProofToken = await loanPool.connect(lender).getBalance();
+      const returnedProofToken = await pool.connect(lender).getBalance();
       expect(returnedProofToken).to.equal(lendAmount);
     });
 
@@ -105,18 +103,16 @@ describe('LoanPool', () => {
     // TODO: setup helper function to setup scenarios.
 
     it('should allow borrower to take tokens from pool', async () => {
-      const { usdt, loanPool, lender, borrower } = await loadFixture(
-        deployLoanPool
-      );
+      const { usdt, pool, lender, borrower } = await loadFixture(deployPool);
 
-      const loanPoolAddr = await loanPool.getAddress();
+      const poolAddr = await pool.getAddress();
       const lendAmount = hre.ethers.parseUnits('1', 18);
-      await usdt.connect(lender).approve(loanPoolAddr, lendAmount);
-      await loanPool.connect(lender).lendToken(lender.address, lendAmount);
+      await usdt.connect(lender).approve(poolAddr, lendAmount);
+      await pool.connect(lender).lendToken(lender.address, lendAmount);
 
       const takeAmount = lendAmount;
-      await expect(loanPool.connect(borrower).takeToken(takeAmount))
-        .to.emit(loanPool, 'TakeToken')
+      await expect(pool.connect(borrower).takeToken(takeAmount))
+        .to.emit(pool, 'TakeToken')
         .withArgs(borrower, takeAmount);
     });
 
