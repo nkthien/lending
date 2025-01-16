@@ -60,12 +60,12 @@ contract LoanPool is Ownable {
         emit LendToken(lender, amount);
     }
 
-    function takeToken(address borrower, uint256 amount) public onlyOwner {
+    function takeToken(uint256 amount) public onlyOwner {
         IERC20 token = IERC20(_lendTokenAddr);
-        require(token.transfer(borrower, amount),
+        require(token.transfer(owner(), amount),
             'Take tokens failed');
 
-        emit TakeToken(borrower, amount);
+        emit TakeToken(owner(), amount);
     }
 
     function repayToken() public onlyOwner {

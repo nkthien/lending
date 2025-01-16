@@ -84,7 +84,7 @@ describe('LoanPool', () => {
   });
 
   describe('Lend Token', () => {
-    it('should allow lender to lend token', async () => {
+    it('should allow lender to lend tokens', async () => {
       const { usdt, loanPool, lender } = await loadFixture(deployLoanPool);
 
       const loanPoolAddr = await loanPool.getAddress();
@@ -100,5 +100,26 @@ describe('LoanPool', () => {
       const returnedProofToken = await loanPool.connect(lender).getBalance();
       expect(returnedProofToken).to.equal(lendAmount);
     });
+
+    // TODO: test more cases: insufficient tokens, unapproved...
+    // TODO: setup helper function to setup scenarios.
+
+    it('should allow borrower to take tokens from pool', async () => {
+      const { usdt, loanPool, lender, borrower } = await loadFixture(
+        deployLoanPool
+      );
+
+      const loanPoolAddr = await loanPool.getAddress();
+      const lendAmount = hre.ethers.parseUnits('1', 18);
+      await usdt.connect(lender).approve(loanPoolAddr, lendAmount);
+      await loanPool.connect(lender).lendToken(lender.address, lendAmount);
+
+      const takeAmount = lendAmount;
+      await expect(loanPool.connect(borrower).takeToken(takeAmount))
+        .to.emit(loanPool, 'TakeToken')
+        .withArgs(borrower, takeAmount);
+    });
+
+    // TODO: test more cases: take partially, take more than having, not the owner...
   });
 });
