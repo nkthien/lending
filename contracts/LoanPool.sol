@@ -6,7 +6,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract LoanPool is Ownable {
-    address private _lendTokenAddr;
+    address private _lendToken;
     uint256 private _lendAmount;
     ProofToken private _proofToken;
 
@@ -16,20 +16,20 @@ contract LoanPool is Ownable {
     event LendToken(address lender, uint256 amount);
     event TakeToken(address borrower, uint256 amount);
 
-    constructor(address lendTokenAddr, uint256 lendAmount) Ownable(_msgSender()) {
-        _lendTokenAddr = lendTokenAddr;
+    constructor(address lendToken, uint256 lendAmount) Ownable(_msgSender()) {
+        _lendToken = lendToken;
         _lendAmount = lendAmount;
         _proofToken = _createProofToken(_lendAmount);
     }
 
     function _createProofToken(uint256 totalSupply) private returns (ProofToken) {
-        return new ProofToken(_thisPool(), totalSupply);
+        return new ProofToken(_pool(), totalSupply);
     }
 
     function lendEth() public payable {
         // transfer value to borrower address...
         uint256 proofTokenAmount = 1 * msg.value;
-        _proofToken.transfer(_thisPool(), _msgSender(), proofTokenAmount);
+        _proofToken.transfer(_pool(), _msgSender(), proofTokenAmount);
 
         emit LendETH(_msgSender(), msg.value);
     }
@@ -38,7 +38,7 @@ contract LoanPool is Ownable {
         address[] memory holders = _proofToken.getAllHolders();
 
         for (uint256 i = 0; i < holders.length; i++) {
-            if (holders[i] == _thisPool()) {
+            if (holders[i] == _pool()) {
                 continue;
             }
 
@@ -50,18 +50,18 @@ contract LoanPool is Ownable {
     }
 
     function lendToken(address lender, uint256 amount) public {
-        IERC20 token = IERC20(_lendTokenAddr);
-        require(token.transferFrom(lender, _thisPool(), amount),
+        IERC20 token = IERC20(_lendToken);
+        require(token.transferFrom(lender, _pool(), amount),
             'Transfer tokens failed');
 
         uint256 proofTokenAmount = 1 * amount;
-        _proofToken.transfer(_thisPool(), lender, proofTokenAmount);
+        _proofToken.transfer(_pool(), lender, proofTokenAmount);
 
         emit LendToken(lender, amount);
     }
 
     function takeToken(uint256 amount) public onlyOwner {
-        IERC20 token = IERC20(_lendTokenAddr);
+        IERC20 token = IERC20(_lendToken);
         require(token.transfer(owner(), amount),
             'Take tokens failed');
 
@@ -82,12 +82,12 @@ contract LoanPool is Ownable {
         require(lentAmount >= amount,
             "Can not reclaim more than lent amount");
 
-        _proofToken.transfer(_msgSender(), _thisPool(), amount);
+        _proofToken.transfer(_msgSender(), _pool(), amount);
 
         payable(_msgSender()).transfer(amount);
     }
 
-    function _thisPool() private view returns (address) {
+    function _pool() private view returns (address) {
         return address(this);
     }
 }
