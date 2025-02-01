@@ -78,4 +78,14 @@ describe('ProofToken', () => {
     const holders = await token.getAllHolders();
     expect([...holders]).to.have.members([owner.address, otherAcc.address]);
   });
+
+  it('should calculate the repay amount with 5% apr', async () => {
+    const { token, owner, otherAcc } = await loadFixture(deployToken);
+
+    const transferAmount = 1000;
+    await token.transfer(owner, otherAcc, transferAmount);
+
+    const repayAmount = await token.getRepayAmount(otherAcc);
+    expect(repayAmount).to.be.equal(1050);
+  });
 });

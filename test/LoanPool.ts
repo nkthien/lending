@@ -1,6 +1,8 @@
 import hre from 'hardhat';
 import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers';
 import { expect } from 'chai';
+import type { HardhatEthersSigner } from '@nomicfoundation/hardhat-ethers/signers';
+import { LoanPool, MockTetherToken } from '../typechain-types';
 
 describe('LoanPool', () => {
   async function deployPool() {
@@ -105,16 +107,33 @@ describe('LoanPool', () => {
     it('should allow borrower to take tokens from pool', async () => {
       const { usdt, pool, lender, borrower } = await loadFixture(deployPool);
 
-      const poolAddr = await pool.getAddress();
-      const lendAmount = hre.ethers.parseUnits('1', 18);
-      await usdt.connect(lender).approve(poolAddr, lendAmount);
-      await pool.connect(lender).lendToken(lender.address, lendAmount);
+      await lend(lender, pool, usdt, 1000);
 
-      const takeAmount = lendAmount;
-      await expect(pool.connect(borrower).takeToken(takeAmount))
+      await expect(pool.connect(borrower).takeToken(1000))
         .to.emit(pool, 'TakeToken')
-        .withArgs(borrower, takeAmount);
+        .withArgs(borrower, 1000);
     });
+
+    it('should repay the lenders with higher amount', async () => {
+      const { usdt, pool, lender, borrower } = await loadFixture(deployPool);
+
+      await lend(lender, pool, usdt, 1000);
+
+      await expect(pool.repayToken())
+        .to.emit(pool, 'RepayToken')
+        .withArgs(lender, 1050);
+    });
+
+    async function lend(
+      lender: HardhatEthersSigner,
+      pool: LoanPool,
+      usdt: MockTetherToken,
+      amount: number
+    ): Promise<void> {
+      const poolAddr = await pool.getAddress();
+      await usdt.connect(lender).approve(poolAddr, amount);
+      await pool.connect(lender).lendToken(lender.address, amount);
+    }
 
     // TODO: test more cases: take partially, take more than having, not the owner...
   });

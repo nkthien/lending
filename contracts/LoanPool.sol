@@ -15,6 +15,7 @@ contract LoanPool is Ownable {
 
     event LendToken(address lender, uint256 amount);
     event TakeToken(address borrower, uint256 amount);
+    event RepayToken(address lender, uint256 amount);
 
     constructor(address lendToken, uint256 lendAmount) Ownable(_msgSender()) {
         _lendToken = lendToken;
@@ -61,16 +62,30 @@ contract LoanPool is Ownable {
     }
 
     function takeToken(uint256 amount) public onlyOwner {
-        IERC20 token = IERC20(_lendToken);
-        require(token.transfer(owner(), amount),
-            'Take tokens failed');
+        _sendToken(owner(), amount);
 
         emit TakeToken(owner(), amount);
     }
 
     function repayToken() public onlyOwner {
-        // holders = ...
-        // holders.forEach(holder => token.transfer(holder, holdAmount)
+        address[] memory holders = _proofToken.getAllHolders();
+
+        for (uint256 i = 0; i < holders.length; ++i) {
+            if (holders[i] == _pool()) {
+                continue;
+            }
+
+            uint256 repayAmount = _proofToken.getRepayAmount(holders[i]);
+            _sendToken(holders[i], repayAmount);
+
+            emit RepayToken(holders[i], repayAmount);
+        }
+    }
+
+    function _sendToken(address to, uint256 amount) private {
+        IERC20 token = IERC20(_lendToken);
+        require(token.transfer(to, amount),
+            'Send tokens failed');
     }
 
     function getBalance() public view returns (uint256) {

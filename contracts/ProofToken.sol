@@ -13,6 +13,8 @@ contract ProofToken is Ownable {
 
     uint256 public totalSupply;
 
+    uint256 private apr = 5; // APR is express in percent integer: 5 = 5%
+
     event Transfer(
         address indexed from,
         address indexed to,
@@ -45,6 +47,10 @@ contract ProofToken is Ownable {
             "Account does not exists");
 
         return balances.get(account);
+    }
+
+    function getRepayAmount(address account) public view returns (uint256) {
+        return getBalance(account) * (100 + apr) / 100;
     }
 
     function getAllHolders() public onlyOwner view returns (address[] memory) {
