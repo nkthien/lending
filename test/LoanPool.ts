@@ -18,6 +18,7 @@ describe('LoanPool', () => {
     const pool = await hre.ethers.deployContract('LoanPool', [
       await usdt.getAddress(),
       hre.ethers.parseUnits('10', 18),
+      await usdt.getAddress(), // TODO: replace this with aggregator address
     ]);
 
     return { usdt, pool, borrower, lender };
