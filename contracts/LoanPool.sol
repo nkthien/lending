@@ -2,17 +2,13 @@
 pragma solidity ^0.8.28;
 
 import {ProofToken} from "./ProofToken.sol";
-import {AggregatorV3Interface} from "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-
 contract LoanPool is Ownable {
     address private _lendToken;
-    uint256 private _totalLendAmount;
+    uint256 private _lendAmount;
     ProofToken private _proofToken;
-
-    AggregatorV3Interface private _priceFeed;
 
     event LendETH(address lender, uint256 amount);
     event RepayETH(address lender, uint256 amount);
@@ -21,11 +17,10 @@ contract LoanPool is Ownable {
     event TakeToken(address borrower, uint256 amount);
     event RepayToken(address lender, uint256 amount);
 
-    constructor(address targetToken, uint256 lendLimit, address priceFeed) Ownable(_msgSender()) {
-        _lendToken = targetToken;
-        _totalLendAmount = lendLimit;
-        _proofToken = _createProofToken(_totalLendAmount);
-        _priceFeed = AggregatorV3Interface(priceFeed);
+    constructor(address lendToken, uint256 lendAmount) Ownable(_msgSender()) {
+        _lendToken = lendToken;
+        _lendAmount = lendAmount;
+        _proofToken = _createProofToken(_lendAmount);
     }
 
     function _createProofToken(uint256 totalSupply) private returns (ProofToken) {
@@ -87,20 +82,6 @@ contract LoanPool is Ownable {
         }
     }
 
-    function liquidate() public {
-        uint256 collateralAmount = 1000;
-        uint256 collateralPrice = 1;
-        uint256 liquidateThreshold = 1;
-
-        uint256 totalPrice = collateralAmount * collateralPrice;
-
-        if (totalPrice * liquidateThreshold < _totalLendAmount) {
-            // sell all collateral
-        }
-
-        repayToken();
-    }
-
     function _sendToken(address to, uint256 amount) private {
         IERC20 token = IERC20(_lendToken);
         require(token.transfer(to, amount),
@@ -123,11 +104,5 @@ contract LoanPool is Ownable {
 
     function _pool() private view returns (address) {
         return address(this);
-    }
-
-    function getCollateralPrice() private view returns (int)  {
-        (, int price,, uint timeStamp,) = _priceFeed.latestRoundData();
-        require(timeStamp > 0, "Round not complete");
-        return price;
     }
 }
