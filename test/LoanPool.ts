@@ -119,6 +119,10 @@ describe('LoanPool', () => {
 
       await lend(lender, pool, usdt, 1000);
 
+      // transfer to pool some more usdt in order to pay interest
+      const poolAddr = await pool.getAddress();
+      await usdt.connect(lender).transfer(poolAddr, 50);
+
       await expect(pool.repayToken())
         .to.emit(pool, 'RepayToken')
         .withArgs(lender, 1050);
