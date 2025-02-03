@@ -89,7 +89,7 @@ describe('LoanPool', () => {
     });
   });
 
-  describe('Lend Token', () => {
+  describe('Lend & Repay Token', () => {
     it('should allow lender to lend tokens', async () => {
       const { usdt, pool, lender } = await loadFixture(deployPool);
 
@@ -147,19 +147,40 @@ describe('LoanPool', () => {
       );
     });
 
-    it('should liquidate collaterals if price go pass threshold', async () => {
-      const { usdt, pool, lender } = await loadFixture(deployPool);
+    it('should liquidate collaterals if price below or equal threshold', async () => {
+      const { usdt, pool, lender, priceFeed } = await loadFixture(deployPool);
 
       await lend(lender, pool, usdt, 1000);
+
+      // simulate price dropping below threshold, TODO: fix hardcoding collateralAmount, currently = 1000
+      await priceFeed.setPrice(1);
+
+      // simulate the usdt after selling the collaterals // TODO: replace this after implementing sellingCollateral
+      const poolAddr = await pool.getAddress();
+      await usdt.connect(lender).transfer(poolAddr, 50);
+
+      await expect(pool.connect(lender).liquidate())
+        .to.emit(pool, 'RepayToken')
+        .withArgs(lender, 1050);
+    });
+
+    it('should not liquidate collaterals if price is above threshold', async () => {
+      const { usdt, pool, lender, priceFeed } = await loadFixture(deployPool);
+
+      await lend(lender, pool, usdt, 1000);
+
+      // simulate price above threshold
+      await priceFeed.setPrice(2);
 
       // transfer to pool some more usdt in order to pay interest
       const poolAddr = await pool.getAddress();
       // simulate the usdt after selling the collaterals
       await usdt.connect(lender).transfer(poolAddr, 50);
 
-      await expect(pool.connect(lender).liquidate())
-        .to.emit(pool, 'RepayToken')
-        .withArgs(lender, 1050);
+      await expect(pool.connect(lender).liquidate()).revertedWithCustomError(
+        pool,
+        'NotYetMeetThreshold'
+      );
     });
 
     async function lend(

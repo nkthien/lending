@@ -38,4 +38,9 @@ contract MockAggregatorV3 is AggregatorV3Interface {
         uint256 updatedAt, uint80 answeredInRound) {
         return (_roundId, _answer, _startedAt, _updatedAt, _answeredInRound);
     }
+
+    function setPrice(int256 price) external {
+        _updatedAt = 1;
+        _answer = price;
+    }
 }

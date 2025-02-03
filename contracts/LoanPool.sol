@@ -11,7 +11,11 @@ contract LoanPool is Ownable {
     uint256 private _totalLendAmount;
     ProofToken private _proofToken;
 
+    uint256 public collateralAmount;
+    uint256 public liquidateThreshold;
     AggregatorV3Interface private _priceFeed;
+
+    error NotYetMeetThreshold();
 
     event LendETH(address lender, uint256 amount);
     event RepayETH(address lender, uint256 amount);
@@ -25,6 +29,9 @@ contract LoanPool is Ownable {
         _totalLendAmount = lendLimit;
         _proofToken = _createProofToken(_totalLendAmount);
         _priceFeed = AggregatorV3Interface(priceFeed);
+
+        collateralAmount = 1000;
+        liquidateThreshold = 1000;
     }
 
     function _createProofToken(uint256 totalSupply) private returns (ProofToken) {
@@ -76,17 +83,15 @@ contract LoanPool is Ownable {
     }
 
     function liquidate() public {
-        uint256 collateralAmount = 1000;
-        uint256 collateralPrice = 1;
-        uint256 liquidateThreshold = 1;
+        uint256 collateralPrice = _getCollateralPrice();
+        uint256 totalCollateralValue = collateralAmount * collateralPrice;
 
-        uint256 totalPrice = collateralAmount * collateralPrice;
-
-        if (totalPrice * liquidateThreshold < _totalLendAmount) {
+        if (totalCollateralValue <= liquidateThreshold) {
             // TODO: selling collaterals
+            _paybackWithInterest();
+        } else {
+            revert NotYetMeetThreshold();
         }
-
-        _paybackWithInterest();
     }
 
     function _paybackWithInterest() private {
@@ -128,9 +133,9 @@ contract LoanPool is Ownable {
         return address(this);
     }
 
-    function getCollateralPrice() private view returns (int)  {
+    function _getCollateralPrice() private view returns (uint256)  {
         (, int price,, uint timeStamp,) = _priceFeed.latestRoundData();
         require(timeStamp > 0, "Round not complete");
-        return price;
+        return uint256(price); // TODO: is casting safe?
     }
 }
