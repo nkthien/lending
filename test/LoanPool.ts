@@ -132,7 +132,20 @@ describe('LoanPool', () => {
         .withArgs(lender, 1050);
     });
 
-    it('should liquidate collaterals if price go pass threshold', async () => {});
+    it('should not allow different person than borrower to call repay function', async () => {
+      const { usdt, pool, lender } = await loadFixture(deployPool);
+
+      await lend(lender, pool, usdt, 1000);
+
+      // transfer to pool some more usdt in order to pay interest
+      const poolAddr = await pool.getAddress();
+      await usdt.connect(lender).transfer(poolAddr, 50);
+
+      await expect(pool.connect(lender).repayToken()).revertedWithCustomError(
+        pool,
+        'OwnableUnauthorizedAccount'
+      );
+    });
 
     async function lend(
       lender: HardhatEthersSigner,
