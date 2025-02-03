@@ -15,10 +15,12 @@ describe('LoanPool', () => {
       lender
     );
 
+    const priceAggregator = await hre.ethers.deployContract('MockAggregatorV3');
+
     const pool = await hre.ethers.deployContract('LoanPool', [
       await usdt.getAddress(),
       hre.ethers.parseUnits('10', 18),
-      await usdt.getAddress(), // TODO: replace this with aggregator address
+      await priceAggregator.getAddress(),
     ]);
 
     return { usdt, pool, borrower, lender };
