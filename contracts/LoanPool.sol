@@ -72,6 +72,24 @@ contract LoanPool is Ownable {
     }
 
     function repayToken() public onlyOwner {
+        _paybackWithInterest();
+    }
+
+    function liquidate() public {
+        uint256 collateralAmount = 1000;
+        uint256 collateralPrice = 1;
+        uint256 liquidateThreshold = 1;
+
+        uint256 totalPrice = collateralAmount * collateralPrice;
+
+        if (totalPrice * liquidateThreshold < _totalLendAmount) {
+            // TODO: selling collaterals
+        }
+
+        _paybackWithInterest();
+    }
+
+    function _paybackWithInterest() private {
         address[] memory holders = _proofToken.getAllHolders();
 
         for (uint256 i = 0; i < holders.length; ++i) {
@@ -84,20 +102,6 @@ contract LoanPool is Ownable {
 
             emit RepayToken(holders[i], repayAmount);
         }
-    }
-
-    function liquidate() public {
-        uint256 collateralAmount = 1000;
-        uint256 collateralPrice = 1;
-        uint256 liquidateThreshold = 1;
-
-        uint256 totalPrice = collateralAmount * collateralPrice;
-
-        if (totalPrice * liquidateThreshold < _totalLendAmount) {
-            // sell all collateral
-        }
-
-        repayToken();
     }
 
     function _sendToken(address to, uint256 amount) private {
