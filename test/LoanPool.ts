@@ -15,15 +15,16 @@ describe('LoanPool', () => {
       lender
     );
 
-    const priceAggregator = await hre.ethers.deployContract('MockAggregatorV3');
+    const priceFeed = await hre.ethers.deployContract('MockAggregatorV3');
 
+    // borrower is the owner of the created pool
     const pool = await hre.ethers.deployContract('LoanPool', [
       await usdt.getAddress(),
       hre.ethers.parseUnits('10', 18),
-      await priceAggregator.getAddress(),
+      await priceFeed.getAddress(),
     ]);
 
-    return { usdt, pool, borrower, lender };
+    return { usdt, pool, borrower, lender, priceFeed };
   }
 
   describe('Lend ETH', () => {
@@ -79,10 +80,10 @@ describe('LoanPool', () => {
     });
 
     it('should emit Repay events if borrower repay lenders', async () => {
-      const { pool, lender } = await loadFixture(deployPool);
+      const { pool, lender, borrower } = await loadFixture(deployPool);
 
       await pool.connect(lender).lendEth({ value: 1000 });
-      await expect(pool.repayEth())
+      await expect(pool.connect(borrower).repayEth())
         .to.emit(pool, 'RepayETH')
         .withArgs(lender.address, 1000);
     });
@@ -126,10 +127,12 @@ describe('LoanPool', () => {
       const poolAddr = await pool.getAddress();
       await usdt.connect(lender).transfer(poolAddr, 50);
 
-      await expect(pool.repayToken())
+      await expect(pool.connect(borrower).repayToken())
         .to.emit(pool, 'RepayToken')
         .withArgs(lender, 1050);
     });
+
+    it('should liquidate collaterals if price go pass threshold', async () => {});
 
     async function lend(
       lender: HardhatEthersSigner,
