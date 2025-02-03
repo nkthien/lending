@@ -40,7 +40,7 @@ contract MockAggregatorV3 is AggregatorV3Interface {
     }
 
     function setPrice(int256 price) external {
-        _updatedAt = 1;
+        _updatedAt = block.timestamp;
         _answer = price;
     }
 }
