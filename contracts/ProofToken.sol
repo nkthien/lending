@@ -3,10 +3,17 @@ pragma solidity ^0.8.10;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {EnumerableMap} from "@openzeppelin/contracts/utils/structs/EnumerableMap.sol";
+import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 
 contract ProofToken is Ownable {
-    using EnumerableMap for EnumerableMap.AddressToUintMap;
-    EnumerableMap.AddressToUintMap private balances;
+    struct AssetValue {
+        uint256 balance;
+        uint256 startTime;
+    }
+
+    using EnumerableSet for EnumerableSet.AddressSet;
+    EnumerableSet.AddressSet private _holders;
+    mapping(address => AssetValue) private _assets;
 
     string public name = "Vitamin meo";
     string public symbol = "MEO";
@@ -21,32 +28,33 @@ contract ProofToken is Ownable {
         uint256 amount
     );
 
-    constructor(address _owner, uint256 _totalSupply) Ownable(_owner){
+    constructor(address _owner, uint256 _totalSupply) Ownable(_owner) {
         totalSupply = _totalSupply;
-        balances.set(_owner, _totalSupply);
+        _holders.add(_owner);
+        _assets[_owner].balance = _totalSupply;
     }
 
     function transfer(address from, address to, uint256 amount) public onlyOwner {
-        require(balances.contains(from),
+        require(_holders.contains(from),
             "From address does not exists");
-        require(balances.get(from) >= amount,
+        require(_assets[from].balance >= amount,
             "Insufficient balance");
 
-        if (balances.contains(to) == false) {
-            balances.set(to, 0);
+        if (_holders.contains(to) == false) {
+            _holders.add(to);
         }
 
-        balances.set(from, balances.get(from) - amount);
-        balances.set(to, balances.get(to) + amount);
+        _assets[from].balance -= amount;
+        _assets[to].balance += amount; // TODO: what about startTime?
 
         emit Transfer(from, to, amount);
     }
 
     function getBalance(address account) public view returns (uint256) {
-        require(balances.contains(account),
+        require(_holders.contains(account),
             "Account does not exists");
 
-        return balances.get(account);
+        return _assets[account].balance;
     }
 
     function getRepayAmount(address account) public view returns (uint256) {
@@ -54,7 +62,7 @@ contract ProofToken is Ownable {
     }
 
     function getAllHolders() public onlyOwner view returns (address[] memory) {
-        return balances.keys();
+        return _holders.values();
     }
 
 }
