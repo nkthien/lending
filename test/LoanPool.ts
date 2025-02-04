@@ -1,5 +1,8 @@
 import hre from 'hardhat';
-import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers';
+import {
+  loadFixture,
+  time,
+} from '@nomicfoundation/hardhat-toolbox/network-helpers';
 import { expect } from 'chai';
 import type { HardhatEthersSigner } from '@nomicfoundation/hardhat-ethers/signers';
 import { LoanPool, MockTetherToken } from '../typechain-types';
@@ -105,6 +108,9 @@ describe('LoanPool', () => {
       const poolAddr = await pool.getAddress();
       await usdt.connect(lender).transfer(poolAddr, 50);
 
+      const oneYearSecs = 365 * 24 * 60 * 60;
+      await time.increaseTo((await time.latest()) + oneYearSecs);
+
       await expect(pool.connect(borrower).repayToken())
         .to.emit(pool, 'RepayToken')
         .withArgs(lender, 1050);
@@ -130,12 +136,15 @@ describe('LoanPool', () => {
 
       await lend(lender, pool, usdt, 1000);
 
-      // simulate price dropping below threshold, TODO: fix hardcoding collateralAmount, currently = 1000
-      await priceFeed.setPrice(1);
-
       // simulate the usdt after selling the collaterals // TODO: replace this after implementing sellingCollateral
       const poolAddr = await pool.getAddress();
       await usdt.connect(lender).transfer(poolAddr, 50);
+
+      const oneYearInSecs = 365 * 24 * 60 * 60;
+      await time.increaseTo((await time.latest()) + oneYearInSecs);
+
+      // simulate price dropping below threshold, TODO: fix hardcoding collateralAmount, currently = 1000
+      await priceFeed.setPrice(1);
 
       await expect(pool.connect(lender).liquidate())
         .to.emit(pool, 'RepayToken')

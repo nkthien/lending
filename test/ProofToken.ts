@@ -1,6 +1,9 @@
 import hre from 'hardhat';
 import { expect } from 'chai';
-import { loadFixture } from '@nomicfoundation/hardhat-toolbox/network-helpers';
+import {
+  loadFixture,
+  time,
+} from '@nomicfoundation/hardhat-toolbox/network-helpers';
 
 describe('ProofToken', () => {
   const TOTAL_SUPPLY = 1000000;
@@ -79,13 +82,29 @@ describe('ProofToken', () => {
     expect([...holders]).to.have.members([owner.address, receiver.address]);
   });
 
-  it('should calculate the repay amount with 5% apr', async () => {
+  it('should calculate the repay amount with 5% apr after 1 year', async () => {
     const { token, owner, receiver } = await loadFixture(deployToken);
 
     const transferAmount = 1000;
     await token.transfer(receiver, transferAmount);
 
+    const oneYearInSecs = 365 * 24 * 60 * 60;
+    await time.increaseTo((await time.latest()) + oneYearInSecs);
+
     const repayAmount = await token.getRepayAmount(receiver);
     expect(repayAmount).to.be.equal(1050);
+  });
+
+  it('should calculate the repay amount with 5% apr after 6 months', async () => {
+    const { token, owner, receiver } = await loadFixture(deployToken);
+
+    const transferAmount = 1000;
+    await token.transfer(receiver, transferAmount);
+
+    const sixMonthsInSec = 180 * 24 * 60 * 60;
+    await time.increaseTo((await time.latest()) + sixMonthsInSec);
+
+    const repayAmount = await token.getRepayAmount(receiver);
+    expect(repayAmount).to.be.equal(1020);
   });
 });
