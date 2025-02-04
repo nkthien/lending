@@ -10,10 +10,10 @@ describe('ProofToken', () => {
 
   async function deployToken() {
     const ProofToken = await hre.ethers.getContractFactory('ProofToken');
-    const [owner, receiver] = await hre.ethers.getSigners();
+    const [owner, lender] = await hre.ethers.getSigners();
     const token = await ProofToken.deploy(owner, TOTAL_SUPPLY);
 
-    return { token, owner, receiver };
+    return { token, owner, lender };
   }
 
   describe('Deployment', () => {
@@ -33,78 +33,91 @@ describe('ProofToken', () => {
 
   describe('Transfer', () => {
     it('should transfer to target address if balance is sufficient', async () => {
-      const { token, owner, receiver } = await loadFixture(deployToken);
+      const { token, owner, lender } = await loadFixture(deployToken);
 
       const transferredAmount = TOTAL_SUPPLY * 0.9;
-      await token.transfer(receiver.address, transferredAmount);
+      await token.transfer(lender.address, transferredAmount);
 
-      const otherAccBalance = await token.getBalance(receiver);
+      const otherAccBalance = await token.getBalance(lender);
       expect(otherAccBalance).to.equal(transferredAmount);
     });
 
     it('should revert if balance is insufficient', async () => {
-      const { token, owner, receiver } = await loadFixture(deployToken);
+      const { token, lender } = await loadFixture(deployToken);
 
       const transferredAmount = TOTAL_SUPPLY * 1.1;
 
       await expect(
-        token.transfer(receiver.address, transferredAmount)
+        token.transfer(lender.address, transferredAmount)
       ).revertedWith('Insufficient balance');
     });
 
     it('should revert if called by someone which is not the owner', async () => {
-      const { token, owner, receiver } = await loadFixture(deployToken);
+      const { token, lender } = await loadFixture(deployToken);
       const transferredAmount = TOTAL_SUPPLY * 0.9;
 
       await expect(
-        token.connect(receiver).transfer(receiver, transferredAmount)
+        token.connect(lender).transfer(lender, transferredAmount)
       ).revertedWithCustomError(token, 'OwnableUnauthorizedAccount');
     });
 
     it('should emit a Transfer event when the tokens transferred successfully', async () => {
-      const { token, owner, receiver } = await loadFixture(deployToken);
+      const { token, lender } = await loadFixture(deployToken);
 
       const transferredAmount = TOTAL_SUPPLY * 0.9;
 
-      await expect(token.transfer(receiver, transferredAmount))
+      await expect(token.transfer(lender, transferredAmount))
         .to.emit(token, 'Transfer')
-        .withArgs(receiver.address, transferredAmount);
+        .withArgs(lender.address, transferredAmount);
     });
   });
 
   it('should let owner get all addresses of token holders', async () => {
-    const { token, owner, receiver } = await loadFixture(deployToken);
+    const { token, owner, lender } = await loadFixture(deployToken);
 
     const transferredAmount = TOTAL_SUPPLY * 0.9;
-    await token.transfer(receiver, transferredAmount);
+    await token.transfer(lender, transferredAmount);
 
     const holders = await token.getAllHolders();
-    expect([...holders]).to.have.members([owner.address, receiver.address]);
+    expect([...holders]).to.have.members([owner.address, lender.address]);
   });
 
   it('should calculate the repay amount with 5% apr after 1 year', async () => {
-    const { token, owner, receiver } = await loadFixture(deployToken);
+    const { token, owner, lender } = await loadFixture(deployToken);
 
     const transferAmount = 1000;
-    await token.transfer(receiver, transferAmount);
+    await token.transfer(lender, transferAmount);
 
     const oneYearInSecs = 365 * 24 * 60 * 60;
     await time.increaseTo((await time.latest()) + oneYearInSecs);
 
-    const repayAmount = await token.getRepayAmount(receiver);
+    const repayAmount = await token.getRepayAmount(lender);
     expect(repayAmount).to.be.equal(1050);
   });
 
-  it('should calculate the repay amount with 5% apr after 6 months', async () => {
-    const { token, owner, receiver } = await loadFixture(deployToken);
+  it('should calculate the repay amount with 5% apr after 7 months', async () => {
+    const { token, lender } = await loadFixture(deployToken);
 
     const transferAmount = 1000;
-    await token.transfer(receiver, transferAmount);
+    await token.transfer(lender, transferAmount);
 
-    const sixMonthsInSec = 180 * 24 * 60 * 60;
-    await time.increaseTo((await time.latest()) + sixMonthsInSec);
+    const sevenMonthsInSecs = 210 * 24 * 60 * 60;
+    await time.increaseTo((await time.latest()) + sevenMonthsInSecs);
 
-    const repayAmount = await token.getRepayAmount(receiver);
-    expect(repayAmount).to.be.equal(1020);
+    const repayAmount = await token.getRepayAmount(lender);
+    expect(repayAmount).to.be.equal(1028);
+  });
+
+  it('should calculate the repay amount with 5% apr after 2 months', async () => {
+    const { token, lender } = await loadFixture(deployToken);
+
+    const transferAmount = 1000;
+    await token.transfer(lender, transferAmount);
+
+    const twoMonthsInSecs = 60 * 24 * 60 * 60;
+    await time.increaseTo((await time.latest()) + twoMonthsInSecs);
+
+    const repayAmount = await token.getRepayAmount(lender);
+    expect(repayAmount).to.be.equal(1008);
   });
 });
