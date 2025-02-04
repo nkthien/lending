@@ -41,7 +41,7 @@ contract LoanPool is Ownable {
     function lendEth() public payable {
         // transfer value to borrower address...
         uint256 proofTokenAmount = 1 * msg.value;
-        _proofToken.transfer(_pool(), _msgSender(), proofTokenAmount);
+        _proofToken.transfer(_msgSender(), proofTokenAmount);
 
         emit LendETH(_msgSender(), msg.value);
     }
@@ -67,7 +67,7 @@ contract LoanPool is Ownable {
             'Transfer tokens failed');
 
         uint256 proofTokenAmount = 1 * amount;
-        _proofToken.transfer(_pool(), lender, proofTokenAmount);
+        _proofToken.transfer(lender, proofTokenAmount);
 
         emit LendToken(lender, amount);
     }
@@ -117,16 +117,6 @@ contract LoanPool is Ownable {
 
     function getBalance() public view returns (uint256) {
         return _proofToken.getBalance(_msgSender());
-    }
-
-    function reclaim(uint256 amount) public {
-        uint256 lentAmount = _proofToken.getBalance(_msgSender());
-        require(lentAmount >= amount,
-            "Can not reclaim more than lent amount");
-
-        _proofToken.transfer(_msgSender(), _pool(), amount);
-
-        payable(_msgSender()).transfer(amount);
     }
 
     function _pool() private view returns (address) {

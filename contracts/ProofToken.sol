@@ -2,7 +2,6 @@
 pragma solidity ^0.8.10;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {EnumerableMap} from "@openzeppelin/contracts/utils/structs/EnumerableMap.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 
 contract ProofToken is Ownable {
@@ -23,7 +22,6 @@ contract ProofToken is Ownable {
     uint256 private apr = 5; // APR is express in percent integer: 5 = 5%
 
     event Transfer(
-        address indexed from,
         address indexed to,
         uint256 amount
     );
@@ -34,20 +32,18 @@ contract ProofToken is Ownable {
         _assets[_owner].balance = _totalSupply;
     }
 
-    function transfer(address from, address to, uint256 amount) public onlyOwner {
-        require(_holders.contains(from),
-            "From address does not exists");
-        require(_assets[from].balance >= amount,
+    function transfer(address to, uint256 amount) public onlyOwner {
+        require(!_holders.contains(to),
+            "Target address already hold an asset");
+        require(_assets[owner()].balance >= amount,
             "Insufficient balance");
 
-        if (_holders.contains(to) == false) {
-            _holders.add(to);
-        }
+        _holders.add(to);
+        _assets[owner()].balance -= amount;
+        _assets[to].balance += amount;
+        _assets[to].startTime = block.timestamp;
 
-        _assets[from].balance -= amount;
-        _assets[to].balance += amount; // TODO: what about startTime?
-
-        emit Transfer(from, to, amount);
+        emit Transfer(to, amount);
     }
 
     function getBalance(address account) public view returns (uint256) {

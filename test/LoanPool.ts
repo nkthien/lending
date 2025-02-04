@@ -50,28 +50,6 @@ describe('LoanPool', () => {
         .withArgs(lender.address, lendAmount);
     });
 
-    it('should allow lenders to reclaim part of the amount that they lent', async () => {
-      const { pool, lender } = await loadFixture(deployPool);
-
-      const lendAmount = 1000;
-      await pool.connect(lender).lendEth({ value: lendAmount });
-
-      const reclaimAmount = 799;
-      await pool.connect(lender).reclaim(reclaimAmount);
-
-      const remainingBalance = await pool.connect(lender).getBalance();
-      expect(remainingBalance).to.equal(lendAmount - reclaimAmount);
-    });
-
-    it('should revert if lender reclaim more than the amount that they lent', async () => {
-      const { pool, lender } = await loadFixture(deployPool);
-      await pool.connect(lender).lendEth({ value: 800 });
-
-      await expect(pool.connect(lender).reclaim(1000)).to.be.revertedWith(
-        'Can not reclaim more than lent amount'
-      );
-    });
-
     it('should repay lenders with the amount that lenders lent', async () => {
       const { pool, lender } = await loadFixture(deployPool);
 
