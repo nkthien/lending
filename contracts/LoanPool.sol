@@ -15,14 +15,17 @@ contract LoanPool is Ownable {
     uint256 public liquidateThreshold;
     AggregatorV3Interface private _priceFeed;
 
-    error NotYetMeetThreshold();
+    error StalePrice(uint256 timestamp, uint256 currentTime);
+    error NegativePrice(int256 price);
+    error InvalidTransfer(string reason);
+    error NotYetMeetThreshold(uint256 currentValue, uint256 threshold);
 
-    event LendETH(address lender, uint256 amount);
-    event RepayETH(address lender, uint256 amount);
+    event LendETH(address indexed lender, uint256 amount);
+    event RepayETH(address indexed lender, uint256 amount);
 
-    event LendToken(address lender, uint256 amount);
-    event TakeToken(address borrower, uint256 amount);
-    event RepayToken(address lender, uint256 amount);
+    event LendToken(address indexed lender, uint256 amount);
+    event TakeToken(address indexed borrower, uint256 amount);
+    event RepayToken(address indexed lender, uint256 amount);
 
     constructor(address targetToken, uint256 lendLimit, address priceFeed) Ownable(_msgSender()) {
         _lendToken = targetToken;
@@ -63,8 +66,9 @@ contract LoanPool is Ownable {
 
     function lendToken(address lender, uint256 amount) public {
         IERC20 token = IERC20(_lendToken);
-        require(token.transferFrom(lender, _pool(), amount),
-            'Transfer tokens failed');
+        if (!token.transferFrom(lender, _pool(), amount)) {
+            revert InvalidTransfer("Transfer tokens failed");
+        }
 
         uint256 proofTokenAmount = 1 * amount;
         _proofToken.transfer(lender, proofTokenAmount);
@@ -87,10 +91,9 @@ contract LoanPool is Ownable {
         uint256 totalCollateralValue = collateralAmount * collateralPrice;
 
         if (totalCollateralValue <= liquidateThreshold) {
-            // TODO: selling collaterals
             _paybackWithInterest();
         } else {
-            revert NotYetMeetThreshold();
+            revert NotYetMeetThreshold(totalCollateralValue, liquidateThreshold);
         }
     }
 
@@ -111,8 +114,9 @@ contract LoanPool is Ownable {
 
     function _sendToken(address to, uint256 amount) private {
         IERC20 token = IERC20(_lendToken);
-        require(token.transfer(to, amount),
-            'Send tokens failed');
+        if (!token.transfer(to, amount)) {
+            revert InvalidTransfer("Send tokens failed");
+        }
     }
 
     function getBalance() public view returns (uint256) {
@@ -123,13 +127,16 @@ contract LoanPool is Ownable {
         return address(this);
     }
 
-    function _getCollateralPrice() private view returns (uint256)  {
-        (, int price,, uint priceTimestamp,) = _priceFeed.latestRoundData();
+    function _getCollateralPrice() private view returns (uint256) {
+        (, int256 price,, uint256 priceTimestamp,) = _priceFeed.latestRoundData();
         
-        bool isPriceStale = block.timestamp > priceTimestamp + 60;
-        require(!isPriceStale, "Price feed is stale - price timestamp is more than 1 minute old");
+        if (block.timestamp > priceTimestamp + 60) {
+            revert StalePrice(priceTimestamp, block.timestamp);
+        }
 
-        require(price > 0, "Price must be positive");
+        if (price <= 0) {
+            revert NegativePrice(price);
+        }
         
         return uint256(price);
     }
