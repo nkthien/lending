@@ -22,6 +22,10 @@ contract ProofToken is Ownable {
     uint256 public constant precision = 10000;
     uint256 public constant aprInPercent = 500; // TODO: init APR correctly, has to scaled accordingly to precision
 
+    uint256 public constant BASIS_POINTS = 10000;
+    uint256 public constant ANNUAL_INTEREST_RATE_BPS = 500; // 5% annual interest rate
+    uint256 public constant SECONDS_PER_YEAR = 365 days;
+
     event Transfer(
         address indexed to,
         uint256 amount
@@ -55,11 +59,11 @@ contract ProofToken is Ownable {
     }
 
     function getRepayAmount(address account) public view returns (uint256) {
-        uint256 holdAmount = getBalance(account);
-        uint256 timeRatio = (block.timestamp - _assets[account].startTime) * precision / 31536000;
-        uint256 interestInPercent = precision * precision + (aprInPercent * timeRatio);
+        uint256 principalAmount = getBalance(account);
+        uint256 timeElapsedRatio = ((block.timestamp - _assets[account].startTime) * BASIS_POINTS) / SECONDS_PER_YEAR;
+        uint256 totalInterestRate = BASIS_POINTS * BASIS_POINTS + (ANNUAL_INTEREST_RATE_BPS * timeElapsedRatio);
 
-        return holdAmount * interestInPercent / (precision * precision);
+        return (principalAmount * totalInterestRate) / (BASIS_POINTS * BASIS_POINTS);
     }
 
     function getAllHolders() public onlyOwner view returns (address[] memory) {
