@@ -125,7 +125,12 @@ contract LoanPool is Ownable {
 
     function _getCollateralPrice() private view returns (uint256)  {
         (, int price,, uint priceTimestamp,) = _priceFeed.latestRoundData();
-        require(priceTimestamp + 60 > block.timestamp, "Invalid price timestamp");
-        return uint256(price); // TODO: is casting safe?
+        
+        bool isPriceStale = block.timestamp > priceTimestamp + 60;
+        require(!isPriceStale, "Price feed is stale - price timestamp is more than 1 minute old");
+
+        require(price > 0, "Price must be positive");
+        
+        return uint256(price);
     }
 }
