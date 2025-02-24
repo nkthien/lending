@@ -93,7 +93,9 @@ contract LoanPool is Ownable {
         if (totalCollateralValue <= liquidateThreshold) {
             _paybackWithInterest();
         } else {
-            revert NotYetMeetThreshold(totalCollateralValue, liquidateThreshold);
+            _swapCollateral2();
+            _paybackWithInterest();
+            //revert NotYetMeetThreshold(totalCollateralValue, liquidateThreshold);
         }
     }
 
@@ -140,4 +142,34 @@ contract LoanPool is Ownable {
         
         return uint256(price);
     }
+
+    function _swapCollateral() private {
+        uint256 collateralBalance = IERC20(_collateralToken).balanceOf(address(this));
+        if (collateralBalance == 0) {
+            return;
+        }
+
+        // Approve the router to spend our collateral tokens
+        IERC20(_collateralToken).approve(address(_router), collateralBalance);
+
+        // Set up the swap path from collateral token to lend token
+        address[] memory path = new address[](2);
+        path[0] = _collateralToken;
+        path[1] = _lendToken;
+
+        // Get amounts out for the swap
+        uint256[] memory amounts = _router.getAmountsOut(collateralBalance, path);
+        uint256 amountOutMin = amounts[1] * 95 / 100; // Allow 5% slippage
+
+        // Execute the swap
+        _router.swapExactTokensForTokens(
+            collateralBalance,
+            amountOutMin,
+            path,
+            address(this),
+            block.timestamp
+        );
+    }
+
+
 }
